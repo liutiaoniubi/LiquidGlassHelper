@@ -19,10 +19,10 @@ targets:
         INFOPLIST_FILE: Info.plist
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
-        MARKETING_VERSION: "1.0.2"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "1.0.3"
+        CURRENT_PROJECT_VERSION: "4"
         SWIFT_VERSION: "5.0"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridge.h
         CLANG_ENABLE_OBJC_ARC: YES
         # WCHotd0g 用 SecTask 读 get-task-allow / App Groups（诊断用）
-        OTHER_LDFLAGS: "-framework Security -lz"
+        OTHER_LDFLAGS: "-framework Security -lz -lsqlite3"

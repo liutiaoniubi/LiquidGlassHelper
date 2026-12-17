@@ -980,7 +980,7 @@ NSArray<NSDictionary<NSString *, NSString *> *> *WCExptAccountInfos(NSArray<NSSt
         NSString *shortId = md5.length >= 8 ? [md5 substringToIndex:8] : md5;
         NSString *label = nickname.length ? nickname : (wechatId.length ? wechatId : [NSString stringWithFormat:@"账号 %@", shortId]);
         BOOL hasDistinctNickname = nickname.length && wechatId.length && ![nickname isEqualToString:wechatId];
-        NSString *detail = hasDistinctNickname ? [NSString stringWithFormat:@"微信号：%@", wechatId] : @"";
+        NSString *detail = hasDistinctNickname ? [NSString stringWithFormat:NSLocalizedString(@"微信号：%@", nil), wechatId] : @"";
         [infos addObject:@{
             @"directory": dir,
             @"nickname": nickname,

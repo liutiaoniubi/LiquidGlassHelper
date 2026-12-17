@@ -15,13 +15,19 @@ enum ExtraAppID: String, CaseIterable {
     case twitter
     case weibo
     case xhs
+    case bili
+    case dp
+    case tiktok
 
     var displayName: String {
         switch self {
-        case .taobao: return "淘宝"
+        case .taobao: return L("淘宝")
         case .twitter: return "X"
-        case .weibo: return "微博"
-        case .xhs: return "小红书"
+        case .weibo: return L("微博")
+        case .xhs: return L("小红书")
+        case .bili: return L("哔哩哔哩")
+        case .dp: return L("大众点评")
+        case .tiktok: return "TikTok"
         }
     }
 
@@ -31,6 +37,9 @@ enum ExtraAppID: String, CaseIterable {
         case .twitter: return "xmark"
         case .weibo: return "eye.fill"
         case .xhs: return "book.fill"
+        case .bili: return "play.rectangle.fill"
+        case .dp: return "fork.knife"
+        case .tiktok: return "music.note"
         }
     }
 }
@@ -47,7 +56,7 @@ struct ExtraAppInfo: Identifiable, Equatable {
     var errorMessage: String? = nil
 }
 
-private enum ExtraAppError: LocalizedError {
+enum ExtraAppError: LocalizedError {
     case failed(String)
     var errorDescription: String? {
         switch self {
@@ -59,15 +68,15 @@ private enum ExtraAppError: LocalizedError {
 enum ExtraAppsStore {
     // MARK: - 通用文件辅助
 
-    private static func container(_ cacheKey: String, _ groups: [[String]]) -> String? {
+    static func container(_ cacheKey: String, _ groups: [[String]]) -> String? {
         return WCAppContainerFind(cacheKey, groups, nil)
     }
 
-    private static func readData(_ path: String) -> Data? {
+    static func readData(_ path: String) -> Data? {
         return try? Data(contentsOf: URL(fileURLWithPath: path))
     }
 
-    private static func writeDataAtomic(_ data: Data, _ path: String, permissions: Int? = nil) -> Bool {
+    static func writeDataAtomic(_ data: Data, _ path: String, permissions: Int? = nil) -> Bool {
         do {
             try data.write(to: URL(fileURLWithPath: path), options: .atomic)
             if let permissions {
@@ -79,11 +88,11 @@ enum ExtraAppsStore {
         }
     }
 
-    private static func fileExists(_ path: String) -> Bool {
+    static func fileExists(_ path: String) -> Bool {
         return FileManager.default.fileExists(atPath: path)
     }
 
-    private static func readPlist(_ path: String) -> (NSMutableDictionary, PropertyListSerialization.PropertyListFormat)? {
+    static func readPlist(_ path: String) -> (NSMutableDictionary, PropertyListSerialization.PropertyListFormat)? {
         guard let data = readData(path) else { return nil }
         var format = PropertyListSerialization.PropertyListFormat.binary
         guard let object = try? PropertyListSerialization.propertyList(
@@ -95,9 +104,9 @@ enum ExtraAppsStore {
         return (dict, format)
     }
 
-    private static func writePlist(_ dict: NSDictionary,
-                                   format: PropertyListSerialization.PropertyListFormat,
-                                   path: String) -> Bool {
+    static func writePlist(_ dict: NSDictionary,
+                           format: PropertyListSerialization.PropertyListFormat,
+                           path: String) -> Bool {
         guard let data = try? PropertyListSerialization.data(
             fromPropertyList: dict,
             format: format,
@@ -115,7 +124,7 @@ enum ExtraAppsStore {
     static func probeSingle(_ rawID: String) -> ExtraAppInfo {
         guard let app = ExtraAppID(rawValue: rawID) else {
             return ExtraAppInfo(id: rawID, name: rawID, symbol: "questionmark", available: false,
-                                enabled: false, status: "未知应用")
+                                enabled: false, status: L("未知应用"))
         }
         let result = probe(app)
         return ExtraAppInfo(
@@ -149,31 +158,42 @@ enum ExtraAppsStore {
         case .weibo: return weiboProbe()
         case .taobao: return taobaoProbe()
         case .xhs: return xhsProbe()
-
+        case .bili: return biliProbe()
+        case .dp: return dpProbe()
+        case .tiktok: return tiktokProbe()
         }
     }
 
     static func setEnabled(_ rawID: String, _ enabled: Bool) -> (ok: Bool, detail: String) {
         guard let app = ExtraAppID(rawValue: rawID) else {
-            return (false, "未知应用")
+            return (false, L("未知应用"))
         }
         do {
             switch app {
             case .twitter:
                 try twitterApply(enabled)
-                return (true, enabled ? "X 已开启。请彻底退出 X，再重新打开。" : "X 已关闭。请彻底退出 X，再重新打开。")
+                return (true, enabled ? L("X 已开启。请彻底退出 X，再重新打开。") : L("X 已关闭。请彻底退出 X，再重新打开。"))
             case .weibo:
                 try weiboApply(enabled)
-                return (true, enabled ? "微博已开启。请彻底退出微博，再重新打开。" : "微博已关闭。请彻底退出微博，再重新打开。")
+                return (true, enabled ? L("微博已开启。请彻底退出微博，再重新打开。") : L("微博已关闭。请彻底退出微博，再重新打开。"))
             case .taobao:
                 try taobaoApply(enabled)
-                return (true, enabled ? "淘宝已开启。请彻底退出淘宝，再重新打开。" : "淘宝已关闭。请彻底退出淘宝，再重新打开。")
+                return (true, enabled ? L("淘宝已开启。请彻底退出淘宝，再重新打开。") : L("淘宝已关闭。请彻底退出淘宝，再重新打开。"))
             case .xhs:
                 guard xhsCanApply() else {
-                    return (false, "官方小红书液态玻璃要求 iOS 27.1 及以上；未检测到可用的绕过插件。")
+                    return (false, L("官方小红书液态玻璃要求 iOS 27.1 及以上；未检测到可用的绕过插件。"))
                 }
                 try xhsApply(enabled)
-                return (true, enabled ? "小红书已开启。请彻底退出小红书，再重新打开。" : "小红书已关闭。请彻底退出小红书，再重新打开。")
+                return (true, enabled ? L("小红书已开启。请彻底退出小红书，再重新打开。") : L("小红书已关闭。请彻底退出小红书，再重新打开。"))
+            case .bili:
+                try biliApply(enabled)
+                return (true, enabled ? L("哔哩哔哩已开启。请彻底退出哔哩哔哩，再重新打开。") : L("哔哩哔哩已关闭。请彻底退出哔哩哔哩，再重新打开。"))
+            case .dp:
+                try dpApply(enabled)
+                return (true, enabled ? L("大众点评已开启。请彻底退出大众点评，再重新打开。") : L("大众点评已关闭。请彻底退出大众点评，再重新打开。"))
+            case .tiktok:
+                try tiktokApply(enabled)
+                return (true, enabled ? L("TikTok 已开启。请彻底退出 TikTok，再重新打开。") : L("TikTok 已关闭。请彻底退出 TikTok，再重新打开。"))
             }
         } catch {
             return (false, error.localizedDescription)
@@ -210,7 +230,7 @@ private final class TwitterArchive {
               let type = dlsym(handle, "_CFKeyedArchiverUIDGetTypeID"),
               let value = dlsym(handle, "_CFKeyedArchiverUIDGetValue"),
               let create = dlsym(handle, "_CFKeyedArchiverUIDCreate") else {
-            throw ExtraAppError.failed("系统归档 API 不可用")
+            throw ExtraAppError.failed(L("系统归档 API 不可用"))
         }
         uidType = unsafeBitCast(type, to: TypeFn.self)
         uidValue = unsafeBitCast(value, to: ValueFn.self)
@@ -225,36 +245,36 @@ private final class TwitterArchive {
               let top = doc["$top"] as? NSDictionary,
               let rootRef = top["root"],
               table.count > 0, table.count <= 500000 else {
-            throw ExtraAppError.failed("不是支持的 X 归档格式")
+            throw ExtraAppError.failed(L("不是支持的 X 归档格式"))
         }
         archive = doc
         objects = table
         originalCount = table.count
         guard CFGetTypeID(rootRef as CFTypeRef) == uidType() else {
-            throw ExtraAppError.failed("X 根引用不是 UID")
+            throw ExtraAppError.failed(L("X 根引用不是 UID"))
         }
         let rootIndex = Int(uidValue(Unmanaged.passUnretained(rootRef as AnyObject).toOpaque()))
         guard rootIndex >= 0, rootIndex < table.count,
               let rootDictionary = table[rootIndex] as? NSMutableDictionary else {
-            throw ExtraAppError.failed("X 根对象结构不兼容")
+            throw ExtraAppError.failed(L("X 根对象结构不兼容"))
         }
         root = rootDictionary
         guard ["TFSFeatureSwitches", "TFSFeatureSwitchesPersistable"].contains(
             try Self.archiveClassName(of: root, objects: table, value: uidValue, type: uidType)
         ) else {
-            throw ExtraAppError.failed("X 归档根类不兼容")
+            throw ExtraAppError.failed(L("X 归档根类不兼容"))
         }
         guard let accountRef = root["accountID"],
               let accountID = try Self.resolve(accountRef, objects: table, value: uidValue, type: uidType) as? String,
               !accountID.isEmpty else {
-            throw ExtraAppError.failed("X 归档账号缺失")
+            throw ExtraAppError.failed(L("X 归档账号缺失"))
         }
         parsedAccount = accountID
         guard let configRef = root["config"],
               let config = try Self.resolve(configRef, objects: table, value: uidValue, type: uidType) as? NSDictionary,
               try Self.archiveClassName(of: config, objects: table, value: uidValue, type: uidType) == "TFSFeatureSwitchesConfig",
               let values = config["values"] else {
-            throw ExtraAppError.failed("X 主灰度配置结构不兼容")
+            throw ExtraAppError.failed(L("X 主灰度配置结构不兼容"))
         }
         _ = try Self.dictionary(values, objects: table, value: uidValue, type: uidType)
         if let overrideRef = root["overrideConfig"],
@@ -269,18 +289,18 @@ private final class TwitterArchive {
                let values = override["values"] {
                 overrideValues = try Self.dictionary(values, objects: table, value: uidValue, type: uidType)
             } else {
-                throw ExtraAppError.failed("X 覆盖配置结构不兼容")
+                throw ExtraAppError.failed(L("X 覆盖配置结构不兼容"))
             }
         }
     }
 
     private static func resolve(_ reference: Any, objects: NSArray, value: ValueFn, type: TypeFn) throws -> Any {
         guard CFGetTypeID(reference as CFTypeRef) == type() else {
-            throw ExtraAppError.failed("X 对象引用不是 UID")
+            throw ExtraAppError.failed(L("X 对象引用不是 UID"))
         }
         let index = Int(value(Unmanaged.passUnretained(reference as AnyObject).toOpaque()))
         guard index >= 0, index < objects.count else {
-            throw ExtraAppError.failed("X 对象引用越界")
+            throw ExtraAppError.failed(L("X 对象引用越界"))
         }
         return objects[index]
     }
@@ -293,7 +313,7 @@ private final class TwitterArchive {
         guard let ref = object["$class"],
               let cls = try resolve(ref, objects: objects, value: value, type: type) as? NSDictionary,
               let name = cls["$classname"] as? String else {
-            throw ExtraAppError.failed("X 对象缺少归档类")
+            throw ExtraAppError.failed(L("X 对象缺少归档类"))
         }
         return name
     }
@@ -308,12 +328,12 @@ private final class TwitterArchive {
               let keys = object["NS.keys"] as? NSArray,
               let values = object["NS.objects"] as? NSArray,
               keys.count == values.count else {
-            throw ExtraAppError.failed("X 灰度字典结构不兼容")
+            throw ExtraAppError.failed(L("X 灰度字典结构不兼容"))
         }
         let result = NSMutableDictionary()
         for i in 0..<keys.count {
             guard let key = try resolve(keys[i], objects: objects, value: value, type: type) as? String else {
-                throw ExtraAppError.failed("X 灰度字典键无效")
+                throw ExtraAppError.failed(L("X 灰度字典键无效"))
             }
             result[key] = values[i]
         }
@@ -322,7 +342,7 @@ private final class TwitterArchive {
 
     private func add(_ value: Any) throws -> AnyObject {
         guard objects.count < Int(UInt32.max), let ptr = uidCreate(nil, UInt32(objects.count)) else {
-            throw ExtraAppError.failed("创建归档 UID 失败")
+            throw ExtraAppError.failed(L("创建归档 UID 失败"))
         }
         let ref = Unmanaged<AnyObject>.fromOpaque(ptr).takeRetainedValue()
         objects.add(value)
@@ -335,10 +355,10 @@ private final class TwitterArchive {
 
     private func dictionaryReference(_ dict: NSDictionary) throws -> AnyObject {
         let keys = dict.allKeys.compactMap { $0 as? String }.sorted()
-        guard keys.count == dict.count else { throw ExtraAppError.failed("X 字典键类型异常") }
+        guard keys.count == dict.count else { throw ExtraAppError.failed(L("X 字典键类型异常")) }
         let refs = try keys.map { try add($0) }
         let vals = try keys.map { key -> Any in
-            guard let value = dict[key] else { throw ExtraAppError.failed("X 字典值缺失") }
+            guard let value = dict[key] else { throw ExtraAppError.failed(L("X 字典值缺失")) }
             return value
         }
         return try add(["$class": try classReference("NSDictionary"), "NS.keys": refs, "NS.objects": vals])
@@ -362,7 +382,7 @@ private final class TwitterArchive {
         if enabled {
             guard let bytes = Data(base64Encoded: Self.secondEncoded),
                   let second = String(data: bytes, encoding: .utf8) else {
-                throw ExtraAppError.failed("X 第二灰度常量解码失败")
+                throw ExtraAppError.failed(L("X 第二灰度常量解码失败"))
             }
             let secondClass = try classReference("TFSFeatureSwitchesValue")
             let secondValue = try add(second)
@@ -372,11 +392,11 @@ private final class TwitterArchive {
         let overrideClass = try classReference("TFSFeatureSwitchesConfig")
         root["overrideConfig"] = try add(["$class": overrideClass, "values": try dictionaryReference(overrides)])
         guard let output = try? PropertyListSerialization.data(fromPropertyList: archive, format: .binary, options: 0) else {
-            throw ExtraAppError.failed("X 归档序列化失败")
+            throw ExtraAppError.failed(L("X 归档序列化失败"))
         }
         let check = try TwitterArchive(data: output)
         guard check.parsedAccount == parsedAccount, try check.mainOverrideValue() == enabled else {
-            throw ExtraAppError.failed("X 归档写后校验失败")
+            throw ExtraAppError.failed(L("X 归档写后校验失败"))
         }
         return output
     }
@@ -431,7 +451,7 @@ private extension ExtraAppsStore {
     static func twitterProbe() -> ProbeResult {
         let containers = twitterContainers()
         guard !containers.isEmpty else {
-            return ProbeResult(available: false, enabled: false, status: "未检测到应用")
+            return ProbeResult(available: false, enabled: false, status: L("未检测到应用"))
         }
         var allEnabled = true
         var anyValid = false
@@ -448,15 +468,15 @@ private extension ExtraAppsStore {
             }
         }
         guard anyValid else {
-            return ProbeResult(available: false, enabled: false, status: "未检测到应用")
+            return ProbeResult(available: false, enabled: false, status: L("未检测到应用"))
         }
-        return ProbeResult(available: true, enabled: allEnabled, status: allEnabled ? "已开启" : "未开启",
-                           detail: accountLabel.isEmpty ? "" : "当前账号：\(accountLabel)")
+        return ProbeResult(available: true, enabled: allEnabled, status: allEnabled ? L("已开启") : L("未开启"),
+                           detail: accountLabel.isEmpty ? "" : L("当前账号：%@", accountLabel))
     }
 
     static func twitterApply(_ enabled: Bool) throws {
         let containers = twitterContainers()
-        guard !containers.isEmpty else { throw ExtraAppError.failed("未找到 X 账号配置") }
+        guard !containers.isEmpty else { throw ExtraAppError.failed(L("未找到 X 账号配置")) }
         var backups: [(String, Data)] = []
         do {
             for c in containers {
@@ -464,14 +484,14 @@ private extension ExtraAppsStore {
                     guard let data = readData(path), let archive = try? TwitterArchive(data: data) else { continue }
                     let patched = try archive.patch(enabled: enabled)
                     guard writeDataAtomic(patched, path) else {
-                        throw ExtraAppError.failed("写入 X 灰度归档失败（X 可能正在运行）")
+                        throw ExtraAppError.failed(L("写入 X 灰度归档失败（X 可能正在运行）"))
                     }
                     backups.append((path, data))
                 }
                 let originalPrefs = c.prefs.copy() as? NSDictionary
                 c.prefs["T1LiquidGlassRedesignPersistedGate"] = NSNumber(value: enabled)
                 guard writePlist(c.prefs, format: c.prefsFormat, path: c.prefsPath) else {
-                    throw ExtraAppError.failed("写入 X 偏好设置失败")
+                    throw ExtraAppError.failed(L("写入 X 偏好设置失败"))
                 }
                 if let originalPrefs,
                    let data = try? PropertyListSerialization.data(fromPropertyList: originalPrefs,
@@ -514,7 +534,7 @@ private extension ExtraAppsStore {
 
     static func weiboProbe() -> ProbeResult {
         guard let container = weiboContext() else {
-            return ProbeResult(available: false, enabled: false, status: "未检测到应用")
+            return ProbeResult(available: false, enabled: false, status: L("未检测到应用"))
         }
         let prefsDir = container + "/Library/Preferences"
         let abFiles = weiboABFiles(prefsDir)
@@ -540,15 +560,15 @@ private extension ExtraAppsStore {
             }
         }
         guard available else {
-            return ProbeResult(available: false, enabled: false, status: "未检测到应用")
+            return ProbeResult(available: false, enabled: false, status: L("未检测到应用"))
         }
-        return ProbeResult(available: true, enabled: enabled, status: enabled ? "已开启" : "未开启",
-                           detail: abFiles.isEmpty ? "Alchemy 会话" : "\(abFiles.count) 份 AB 配置")
+        return ProbeResult(available: true, enabled: enabled, status: enabled ? L("已开启") : L("未开启"),
+                           detail: abFiles.isEmpty ? L("Alchemy 会话") : L("%@ 份 AB 配置", "\(abFiles.count)"))
     }
 
     static func weiboApply(_ enabled: Bool) throws {
         guard let container = weiboContext() else {
-            throw ExtraAppError.failed("未找到微博数据容器")
+            throw ExtraAppError.failed(L("未找到微博数据容器"))
         }
         let prefsDir = container + "/Library/Preferences"
         let abFiles = weiboABFiles(prefsDir)
@@ -568,11 +588,11 @@ private extension ExtraAppsStore {
                     ab = NSMutableDictionary()
                     root["WBAB2ServerABDictionaryConfiguration"] = ab
                 } else {
-                    throw ExtraAppError.failed("微博 AB 字典损坏：\(name)")
+                    throw ExtraAppError.failed(L("微博 AB 字典损坏：%@", name))
                 }
                 for key in weiboKeys { ab[key] = valueString }
                 guard writePlist(root, format: format, path: path) else {
-                    throw ExtraAppError.failed("写入微博 AB 配置失败：\(name)")
+                    throw ExtraAppError.failed(L("写入微博 AB 配置失败：%@", name))
                 }
                 backups.append((path, original))
                 changed += 1
@@ -592,14 +612,14 @@ private extension ExtraAppsStore {
                 }
                 if touched {
                     guard writePlist(main, format: format, path: mainPath) else {
-                        throw ExtraAppError.failed("写入微博 Alchemy 配置失败")
+                        throw ExtraAppError.failed(L("写入微博 Alchemy 配置失败"))
                     }
                     backups.append((mainPath, original))
                     changed += 1
                 }
             }
             guard changed > 0 else {
-                throw ExtraAppError.failed("未发现微博 AB 或已有 Alchemy 实验配置")
+                throw ExtraAppError.failed(L("未发现微博 AB 或已有 Alchemy 实验配置"))
             }
         } catch {
             for (path, original) in backups { _ = writeDataAtomic(original, path) }
@@ -659,19 +679,19 @@ private extension ExtraAppsStore {
     static func tbRewrite(_ object: NSMutableDictionary, enabled: Bool) throws {
         guard object["name"] as? String == "TBUIKitConfig",
               let content = object["content"] as? NSMutableDictionary else {
-            throw ExtraAppError.failed("淘宝 TBUIKitConfig 结构不兼容")
+            throw ExtraAppError.failed(L("淘宝 TBUIKitConfig 结构不兼容"))
         }
         let values = enabled ? tbOn : tbOff
         for (key, value) in values {
             if let previous = content[key], !(previous is String) {
-                throw ExtraAppError.failed("淘宝字段类型不是字符串：\(key)")
+                throw ExtraAppError.failed(L("淘宝字段类型不是字符串：%@", key))
             }
             content[key] = value
         }
     }
 
     static func tbVisit(_ object: Any, enabled: Bool, found: inout Int, depth: Int) throws {
-        guard depth < 64 else { throw ExtraAppError.failed("淘宝 Orange 配置嵌套过深") }
+        guard depth < 64 else { throw ExtraAppError.failed(L("淘宝 Orange 配置嵌套过深")) }
         if let dict = object as? NSMutableDictionary {
             if dict["name"] as? String == "TBUIKitConfig" {
                 found += 1
@@ -689,11 +709,11 @@ private extension ExtraAppsStore {
 
     static func taobaoProbe() -> ProbeResult {
         guard let ctx = taobaoContext() else {
-            return ProbeResult(available: false, enabled: false, status: "未检测到应用")
+            return ProbeResult(available: false, enabled: false, status: L("未检测到应用"))
         }
         let pairs = taobaoPairs(ctx.orangeDir)
         guard !pairs.isEmpty else {
-            return ProbeResult(available: false, enabled: false, status: "未检测到应用")
+            return ProbeResult(available: false, enabled: false, status: L("未检测到应用"))
         }
         var enabled = false
         var valid = 0
@@ -708,19 +728,19 @@ private extension ExtraAppsStore {
             }
         }
         guard valid > 0 else {
-            return ProbeResult(available: false, enabled: false, status: "未检测到应用")
+            return ProbeResult(available: false, enabled: false, status: L("未检测到应用"))
         }
-        return ProbeResult(available: true, enabled: enabled, status: enabled ? "已开启" : "未开启",
-                           detail: "橙色配置 \(valid) 份")
+        return ProbeResult(available: true, enabled: enabled, status: enabled ? L("已开启") : L("未开启"),
+                           detail: L("橙色配置 %@ 份", "\(valid)"))
     }
 
     static func taobaoApply(_ enabled: Bool) throws {
         guard let ctx = taobaoContext() else {
-            throw ExtraAppError.failed("未找到淘宝数据容器")
+            throw ExtraAppError.failed(L("未找到淘宝数据容器"))
         }
         let pairs = taobaoPairs(ctx.orangeDir)
         guard !pairs.isEmpty else {
-            throw ExtraAppError.failed("未发现淘宝 Orange TBUIKitConfig 配置")
+            throw ExtraAppError.failed(L("未发现淘宝 Orange TBUIKitConfig 配置"))
         }
         var backups: [(String, Data)] = []
         var writtenLaunch: Set<String> = []
@@ -732,31 +752,31 @@ private extension ExtraAppsStore {
                       let configObj = try JSONSerialization.jsonObject(with: configOriginal, options: [.mutableContainers]) as? NSMutableDictionary,
                       let launchOriginal = readData(launchPath),
                       let launchObj = try JSONSerialization.jsonObject(with: launchOriginal, options: [.mutableContainers]) as? NSMutableDictionary else {
-                    throw ExtraAppError.failed("读取淘宝 Orange 缓存失败")
+                    throw ExtraAppError.failed(L("读取淘宝 Orange 缓存失败"))
                 }
                 try tbRewrite(configObj, enabled: enabled)
                 let configData = try JSONSerialization.data(withJSONObject: configObj, options: [.sortedKeys])
                 guard (try? JSONSerialization.jsonObject(with: configData)) != nil else {
-                    throw ExtraAppError.failed("淘宝配置 JSON 校验失败")
+                    throw ExtraAppError.failed(L("淘宝配置 JSON 校验失败"))
                 }
 
                 var found = 0
                 try tbVisit(launchObj, enabled: enabled, found: &found, depth: 0)
                 guard found == 1 else {
-                    throw ExtraAppError.failed("淘宝启动缓存 TBUIKitConfig 数量异常（\(found)）")
+                    throw ExtraAppError.failed(L("淘宝启动缓存 TBUIKitConfig 数量异常（%@）", "\(found)"))
                 }
                 let launchData = try JSONSerialization.data(withJSONObject: launchObj, options: [.sortedKeys])
                 guard (try? JSONSerialization.jsonObject(with: launchData)) != nil else {
-                    throw ExtraAppError.failed("淘宝启动缓存 JSON 校验失败")
+                    throw ExtraAppError.failed(L("淘宝启动缓存 JSON 校验失败"))
                 }
 
                 guard writeDataAtomic(configData, configPath) else {
-                    throw ExtraAppError.failed("写入淘宝配置失败：\(pair.configName)")
+                    throw ExtraAppError.failed(L("写入淘宝配置失败：%@", pair.configName))
                 }
                 backups.append((configPath, configOriginal))
                 if !writtenLaunch.contains(launchPath) {
                     guard writeDataAtomic(launchData, launchPath) else {
-                        throw ExtraAppError.failed("写入淘宝启动缓存失败：\(pair.launchName)")
+                        throw ExtraAppError.failed(L("写入淘宝启动缓存失败：%@", pair.launchName))
                     }
                     backups.append((launchPath, launchOriginal))
                     writtenLaunch.insert(launchPath)

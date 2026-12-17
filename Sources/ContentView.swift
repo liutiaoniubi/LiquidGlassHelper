@@ -78,9 +78,11 @@ struct ContentView: View {
                 .shadow(color: Color.blue.opacity(0.22), radius: 9, y: 4)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("液态玻璃助手")
+                Text(L("液态玻璃助手"))
                     .font(.system(size: 25, weight: .bold, design: .rounded))
-                Text("一键开启微信、QQ 等液态玻璃界面")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(L("一键开启微信、QQ 等液态玻璃界面"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -103,7 +105,7 @@ struct ContentView: View {
                 .overlay(Circle().stroke(Color.primary.opacity(0.06), lineWidth: 1))
             }
             .disabled(model.busy)
-            .accessibilityLabel("重新检测")
+            .accessibilityLabel(L("重新检测"))
         }
         .padding(.top, 4)
     }
@@ -121,7 +123,7 @@ struct ContentView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("微信")
+                    Text(L("微信"))
                         .font(.headline)
                     HStack(spacing: 6) {
                         Circle()
@@ -149,7 +151,7 @@ struct ContentView: View {
                     .tint(Color.accentColor)
                     .scaleEffect(1.08)
                     .disabled(!model.canToggle)
-                    .accessibilityLabel("微信液态玻璃开关")
+                    .accessibilityLabel(L("微信液态玻璃开关"))
                 }
             }
 
@@ -166,7 +168,7 @@ struct ContentView: View {
                 Divider()
                     .padding(.vertical, 14)
                 HStack(spacing: 10) {
-                    Label("微信账号", systemImage: "person.2")
+                    Label(L("微信账号"), systemImage: "person.2")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 8)
@@ -251,7 +253,7 @@ struct ContentView: View {
                     .tint(Color.accentColor)
                     .scaleEffect(1.08)
                     .disabled(!model.canToggleQQ)
-                    .accessibilityLabel("QQ 液态玻璃开关")
+                    .accessibilityLabel(L("QQ 液态玻璃开关"))
                 }
             }
 
@@ -277,7 +279,7 @@ struct ContentView: View {
                 Divider()
                     .padding(.vertical, 14)
                 HStack(spacing: 10) {
-                    Label("QQ 账号", systemImage: "person.2")
+                    Label(L("QQ 账号"), systemImage: "person.2")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 8)
@@ -324,7 +326,7 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.top, 2)
                 }
-                Text("需使用标准模式与默认主题，仅底部导航栏生效")
+                Text(L("需使用标准模式与默认主题，仅底部导航栏生效"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -340,10 +342,10 @@ struct ContentView: View {
     private var extraAppsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("更多应用")
+                Text(L("更多应用"))
                     .font(.headline)
                 Spacer()
-                Text("切换前请先彻底退出对应应用")
+                Text(L("切换前请先彻底退出对应应用"))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
@@ -401,7 +403,7 @@ struct ContentView: View {
                 .tint(Color.accentColor)
                 .scaleEffect(0.95)
                 .disabled(!model.canToggleExtra(app))
-                .accessibilityLabel("\(app.name)液态玻璃开关")
+                .accessibilityLabel(L("%@液态玻璃开关", app.name))
             }
 
             if let message = app.errorMessage {
@@ -432,6 +434,9 @@ struct ContentView: View {
         case "twitter": return "AppIconX"
         case "weibo": return "AppIconWeibo"
         case "xhs": return "AppIconXHS"
+        case "bili": return "AppIconBili"
+        case "dp": return "AppIconDP"
+        case "tiktok": return "AppIconTikTok"
         default: return "AppIconBrand"
         }
     }
@@ -449,11 +454,11 @@ struct ContentView: View {
                 Image(systemName: "folder.badge.plus")
                     .font(.title3)
                     .foregroundStyle(Color.accentColor)
-                Text("选择访问文件夹")
+                Text(L("选择访问文件夹"))
                     .font(.headline)
             }
 
-            Text("系统需要一次文件夹授权才能读取微信、QQ 等应用数据。请选择「我的 iPhone」或「iCloud 云盘」里的任意文件夹，建议新建一个空文件夹（例如「液态玻璃」）。该文件夹不会被读取或修改。")
+            Text(L("系统需要一次文件夹授权才能读取微信、QQ 等应用数据。请选择「我的 iPhone」或「iCloud 云盘」里的任意文件夹，建议新建一个空文件夹（例如「液态玻璃」）。该文件夹不会被读取或修改。"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -461,7 +466,7 @@ struct ContentView: View {
             Button {
                 showFolderPicker = true
             } label: {
-                Label("选择文件夹", systemImage: "folder")
+                Label(L("选择文件夹"), systemImage: "folder")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
@@ -498,7 +503,7 @@ struct ContentView: View {
                 Button {
                     Task { await model.bootstrap(force: true) }
                 } label: {
-                    Label("重试", systemImage: "arrow.clockwise")
+                    Label(L("重试"), systemImage: "arrow.clockwise")
                         .font(.subheadline.weight(.medium))
                 }
                 .buttonStyle(.bordered)
@@ -521,16 +526,16 @@ struct ContentView: View {
 
     private var instructionsCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("使用方法")
+            Text(L("使用方法"))
                 .font(.headline)
 
-            stepRow(number: 1, title: "彻底退出要修改的应用", detail: "上滑清除微信、QQ、淘宝、X、微博或小红书的后台，确保它没有在运行")
-            stepRow(number: 2, title: "打开对应开关", detail: "工具会自动写入或还原对应应用的配置（多账号可分别切换）")
-            stepRow(number: 3, title: "重新打开应用", detail: "微信/QQ/微博查看底栏，其他应用查看对应页面的液态玻璃效果")
+            stepRow(number: 1, title: L("彻底退出要修改的应用"), detail: L("上滑清除微信、QQ、淘宝、X、微博或小红书的后台，确保它没有在运行"))
+            stepRow(number: 2, title: L("打开对应开关"), detail: L("工具会自动写入或还原对应应用的配置（多账号可分别切换）"))
+            stepRow(number: 3, title: L("重新打开应用"), detail: L("微信/QQ/微博查看底栏，其他应用查看对应页面的液态玻璃效果"))
 
             Divider()
 
-            Text("仅修改应用本地实验/灰度配置，不会修改安装包。QQ 需标准模式与默认主题；官方小红书需 iOS 27.1+（注入 XHSLiquid 插件则不限）；部分应用需保持最新版本并在退出后生效。")
+            Text(L("仅修改应用本地实验/灰度配置，不会修改安装包。QQ 需标准模式与默认主题；官方小红书需 iOS 27.1+（注入 XHSLiquid 插件则不限）；部分应用需保持最新版本并在退出后生效。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -571,13 +576,13 @@ struct ContentView: View {
                 Button {
                     UIPasteboard.general.string = model.diagnosticText
                 } label: {
-                    Label("复制技术信息", systemImage: "doc.on.doc")
+                    Label(L("复制技术信息"), systemImage: "doc.on.doc")
                         .font(.footnote)
                 }
             }
             .padding(.top, 6)
         } label: {
-            Label("技术详情", systemImage: "info.circle")
+            Label(L("技术详情"), systemImage: "info.circle")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -597,7 +602,7 @@ struct ContentView: View {
                 } label: {
                     communityRow(
                         asset: "AppIconQQ",
-                        title: "QQ 群",
+                        title: L("QQ 群"),
                         value: "1045595997"
                     )
                 }
@@ -614,7 +619,7 @@ struct ContentView: View {
                 } label: {
                     communityRow(
                         asset: "LogoTelegram",
-                        title: "Telegram 群",
+                        title: L("Telegram 群"),
                         value: "@sidekitezhosix"
                     )
                 }
@@ -643,7 +648,7 @@ struct ContentView: View {
                 Text("Copyright © 2026 zhosix")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
-                Text("版本 \(appVersion)")
+                Text(L("版本 %@", appVersion))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -711,14 +716,14 @@ struct ContentView: View {
     private var statusText: String {
         switch model.phase {
         case .checking:
-            return "正在检测…"
+            return L("正在检测…")
         case .needsCarrier:
-            return "需要选择访问文件夹"
+            return L("需要选择访问文件夹")
         case .failed:
-            return "暂时不可用"
+            return L("暂时不可用")
         case .ready:
-            guard model.switchLoaded else { return "正在读取…" }
-            return model.switchOn ? "已开启" : "未开启"
+            guard model.switchLoaded else { return L("正在读取…") }
+            return model.switchOn ? L("已开启") : L("未开启")
         }
     }
 
@@ -746,7 +751,7 @@ struct ContentView: View {
         if let info = model.accountInfo(for: model.selectedDirectory) {
             return info.label
         }
-        return "选择账号"
+        return L("选择账号")
     }
 
     private var qqAccountTitle: String {

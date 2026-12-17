@@ -200,7 +200,7 @@ static NSArray<NSDictionary<NSString *, NSString *> *> *QQListAccounts(NSString 
             @"uin": uin,
             @"nickname": nickname,
             @"label": nickname.length ? nickname : uin,
-            @"detail": nickname.length ? [NSString stringWithFormat:@"QQ 号：%@", uin] : @"",
+            @"detail": nickname.length ? [NSString stringWithFormat:NSLocalizedString(@"QQ 号：%@", nil), uin] : @"",
             @"mtime": date,
         }];
     }

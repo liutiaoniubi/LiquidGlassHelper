@@ -35,7 +35,7 @@ final class AppModel: ObservableObject {
         var selectedAccount = ""
         var loaded = false
         var on = false
-        var status = "正在读取状态…"
+        var status = L("正在读取状态…")
         var notice: String?
         var errorMessage: String?
     }
@@ -94,7 +94,7 @@ final class AppModel: ObservableObject {
     @Published var accounts: [AccountInfo] = []
     @Published var selectedDirectory: String?
     @Published var switchOn = false
-    @Published var switchStatus = "正在读取状态…"
+    @Published var switchStatus = L("正在读取状态…")
     @Published var switchLoaded = false
     @Published var notice: String?
     @Published var errorMessage: String?
@@ -145,7 +145,7 @@ final class AppModel: ObservableObject {
                 let wechatId = raw["wechatId"] ?? ""
                 let shortId = String(dir.split(separator: "/").dropLast().last?.prefix(8) ?? "")
                 let label = raw["label"].flatMap { $0.isEmpty ? nil : $0 }
-                    ?? (wechatId.isEmpty ? "账号 \(shortId)" : wechatId)
+                    ?? (wechatId.isEmpty ? L("账号 %@", shortId) : wechatId)
                 let detail = raw["detail"] ?? ""
                 return AccountInfo(directory: dir, nickname: nickname, wechatId: wechatId, label: label, detail: detail)
             }
@@ -182,20 +182,20 @@ final class AppModel: ObservableObject {
             qq.on = false
             qq.notice = nil
             qq.errorMessage = nil
-            qq.status = code == 2 ? "需要先完成上方授权" : "暂不可用"
-            extraApps = ExtraAppsStore.placeholderAll(status: code == 2 ? "需要先完成上方授权" : "暂不可用")
+            qq.status = code == 2 ? L("需要先完成上方授权") : L("暂不可用")
+            extraApps = ExtraAppsStore.placeholderAll(status: code == 2 ? L("需要先完成上方授权") : L("暂不可用"))
             if code == 2 {
                 phase = .needsCarrier
                 errorMessage = nil
-                switchStatus = "需要选择一次访问文件夹"
+                switchStatus = L("需要选择一次访问文件夹")
             } else if code == 1 {
                 phase = .failed
-                errorMessage = "请确认使用id签或本应用bundleid与所用证书一致（推荐使用sidekite）"
-                switchStatus = "暂不可用"
+                errorMessage = L("请确认使用id签或本应用bundleid与所用证书一致（推荐使用sidekite）")
+                switchStatus = L("暂不可用")
             } else {
                 phase = .failed
-                errorMessage = "服务暂时不可用，请稍后重试。"
-                switchStatus = "暂不可用"
+                errorMessage = L("服务暂时不可用，请稍后重试。")
+                switchStatus = L("暂不可用")
             }
 
         case .ok(let dirs, let infos, let detail, let qqPayload, let extras):
@@ -207,15 +207,15 @@ final class AppModel: ObservableObject {
             qq.selectedAccount = qqPayload.selectedAccount
             qq.loaded = qqPayload.available
             qq.on = qqPayload.enabled
-            qq.status = qqPayload.available ? (qqPayload.enabled ? "已开启" : "未开启") : "未检测到 QQ 或未登录"
+            qq.status = qqPayload.available ? (qqPayload.enabled ? L("已开启") : L("未开启")) : L("未检测到 QQ 或未登录")
             if !qqPayload.selectedAccount.isEmpty {
                 UserDefaults.standard.set(qqPayload.selectedAccount, forKey: Self.qqAccountPrefKey)
             }
             extraApps = extras
             guard !dirs.isEmpty else {
                 phase = .failed
-                errorMessage = "没有找到微信数据。请确认已安装微信并至少登录过一次。"
-                switchStatus = "未找到微信"
+                errorMessage = L("没有找到微信数据。请确认已安装微信并至少登录过一次。")
+                switchStatus = L("未找到微信")
                 return
             }
 
@@ -281,7 +281,7 @@ final class AppModel: ObservableObject {
         qq.selectedAccount = payload.selectedAccount
         qq.loaded = payload.available
         qq.on = payload.enabled
-        qq.status = payload.available ? (payload.enabled ? "已开启" : "未开启") : "未检测到 QQ 或未登录"
+        qq.status = payload.available ? (payload.enabled ? L("已开启") : L("未开启")) : L("未检测到 QQ 或未登录")
         if payload.available, !payload.selectedAccount.isEmpty {
             UserDefaults.standard.set(payload.selectedAccount, forKey: Self.qqAccountPrefKey)
         }
@@ -318,7 +318,7 @@ final class AppModel: ObservableObject {
             var log: NSString?
             let ok = WQQGlassSetEnabled(uin, on, &log)
             let text = (log as String?) ?? ""
-            return ok ? .ok(text) : .failed("QQ 设置失败", text)
+            return ok ? .ok(text) : .failed(L("QQ 设置失败"), text)
         }.value
 
         switch result {
@@ -328,15 +328,15 @@ final class AppModel: ObservableObject {
             }
             await refreshQQStatus()
             qq.errorMessage = nil
-            qq.notice = on ? "QQ 账号 \(label) 已开启。请彻底退出 QQ，再重新打开。"
-                           : "QQ 账号 \(label) 已关闭。请彻底退出 QQ，再重新打开。"
+            qq.notice = on ? L("QQ 账号 %@ 已开启。请彻底退出 QQ，再重新打开。", label)
+                           : L("QQ 账号 %@ 已关闭。请彻底退出 QQ，再重新打开。", label)
         case .failed(let message, let log):
             if !log.isEmpty {
                 technicalDetail += "\n" + log
             }
             await refreshQQStatus()
             qq.notice = nil
-            qq.errorMessage = "\(message)。请确认 QQ 已完全退出后重试。"
+            qq.errorMessage = L("%@。请确认 QQ 已完全退出后重试。", message)
         }
     }
 
@@ -385,7 +385,7 @@ final class AppModel: ObservableObject {
             await bootstrap(force: true)
         } else {
             phase = .needsCarrier
-            errorMessage = "这个位置不能作为访问凭证。请选择「我的 iPhone」或 iCloud 云盘里的文件夹后重试。"
+            errorMessage = L("这个位置不能作为访问凭证。请选择「我的 iPhone」或 iCloud 云盘里的文件夹后重试。")
         }
     }
 
@@ -418,14 +418,14 @@ final class AppModel: ObservableObject {
         switchLoaded = true
         if !state.exists {
             switchOn = false
-            switchStatus = "当前未开启"
+            switchStatus = L("当前未开启")
         } else if let value = state.value {
             let on = (Int(value) ?? 0) != 0
             switchOn = on
-            switchStatus = on ? "已开启" : "当前未开启"
+            switchStatus = on ? L("已开启") : L("当前未开启")
         } else {
             switchOn = false
-            switchStatus = "当前未开启"
+            switchStatus = L("当前未开启")
         }
     }
 
@@ -459,18 +459,18 @@ final class AppModel: ObservableObject {
 
             result = await Task.detached {
                 let r = WCExptInsert.writeKey(key, value: "1", inDirectory: dir)
-                return r.ok ? .ok(r.log) : .failed("开启失败", r.log)
+                return r.ok ? .ok(r.log) : .failed(L("开启失败"), r.log)
             }.value
 
             switch result {
             case .ok(let log):
                 technicalDetail = log
                 await loadSwitchState(directory: dir)
-                notice = "已开启。请彻底退出微信，再重新打开。"
+                notice = L("已开启。请彻底退出微信，再重新打开。")
             case .failed(let message, let log):
                 technicalDetail = log
                 switchOn = false
-                errorMessage = "\(message)。请确认微信已完全退出后重试。"
+                errorMessage = L("%@。请确认微信已完全退出后重试。", message)
             }
         } else {
             if let record = loadRecord(key, dir) {
@@ -480,13 +480,13 @@ final class AppModel: ObservableObject {
                                                     exptId: record.exptId,
                                                     itemBytes: itemBytes,
                                                     inDirectory: dir)
-                    return r.ok ? .ok(r.log) : .failed("关闭失败", r.log)
+                    return r.ok ? .ok(r.log) : .failed(L("关闭失败"), r.log)
                 }.value
                 if case .ok = result { clearRecord(key, dir) }
             } else {
                 result = await Task.detached {
                     let r = WCExptInsert.writeKey(key, value: "0", inDirectory: dir)
-                    return r.ok ? .ok(r.log) : .failed("关闭失败", r.log)
+                    return r.ok ? .ok(r.log) : .failed(L("关闭失败"), r.log)
                 }.value
             }
 
@@ -494,11 +494,11 @@ final class AppModel: ObservableObject {
             case .ok(let log):
                 technicalDetail = log
                 await loadSwitchState(directory: dir)
-                notice = "已关闭。请彻底退出微信，再重新打开。"
+                notice = L("已关闭。请彻底退出微信，再重新打开。")
             case .failed(let message, let log):
                 technicalDetail = log
                 switchOn = true
-                errorMessage = "\(message)。请确认微信已完全退出后重试。"
+                errorMessage = L("%@。请确认微信已完全退出后重试。", message)
             }
         }
     }
@@ -511,7 +511,7 @@ final class AppModel: ObservableObject {
         for app in extraApps {
             if let err = app.errorMessage { parts.append("\(app.name)：\(err)") }
         }
-        parts.append("系统：\(ProcessInfo.processInfo.operatingSystemVersionString)")
+        parts.append(L("系统：%@", ProcessInfo.processInfo.operatingSystemVersionString))
         parts.append(WCHDSignatureSnapshot())
         parts.append(WCBackendStatus())
         if !technicalDetail.isEmpty { parts.append(technicalDetail) }
